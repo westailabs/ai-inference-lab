@@ -1,9 +1,8 @@
 # AI Inference Lab — Hands-on Terraform on Google Cloud
 
-<!-- GALLEY: please polish this intro (draft below, 3 sentences). -->
-This is a six-phase, hands-on lab for building a working AI inference service on Google Cloud, all defined in Terraform. We add networking, compute, security, load balancing, and monitoring one concern at a time, so you can learn by building it yourself. Design notes sit next to the code and explain why we made each choice.
+A hands-on lab that builds a working AI inference service on Google Cloud in six phases, all in Terraform. Each phase adds one layer: foundation, networking, Cloud Run, IAM and secrets, a global load balancer, then monitoring. Every phase has its own branch, so you can build along step by step and check your work against ours. Design notes sit next to the code and explain why we made each choice.
 
-> **29+ cloud resources** across networking, compute, security, load balancing, and observability — all defined as code, with design notes alongside the implementation.
+> By the end you'll have defined about 30 cloud resources as code. You'll deploy into your own Google Cloud project, which may incur charges; tear it down with `terraform destroy` when you're done (see [Teardown / Cost Control](#-teardown--cost-control)).
 
 ---
 
