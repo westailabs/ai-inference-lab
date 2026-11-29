@@ -1,8 +1,8 @@
-# 🚀 AI Inference Lab — Production GCP Platform with Terraform
+# AI Inference Lab — Hands-on Terraform on Google Cloud
 
-A 6-phase, incrementally built AI inference platform on Google Cloud — fully managed by Terraform. Designed as hands-on interview preparation for Senior Systems Engineer roles on Terraform/GCP teams.
+A hands-on lab that builds a working AI inference service on Google Cloud in six phases, all in Terraform. Each phase adds one layer: foundation, networking, Cloud Run, IAM and secrets, a global load balancer, then monitoring. Every phase has its own branch, so you can build along step by step and check your work against ours. Design notes sit next to the code and explain why we made each choice.
 
-> **29+ cloud resources** across networking, compute, security, load balancing, and observability — all defined as code with interview talking points embedded throughout.
+> By the end you'll have defined about 30 cloud resources as code. You'll deploy into your own Google Cloud project, which may incur charges; tear it down with `terraform destroy` when you're done (see [Teardown / Cost Control](#-teardown--cost-control)).
 
 ---
 
@@ -208,16 +208,34 @@ terraform apply
 
 ## Cost Estimate
 
-This lab is designed to stay within **GCP Free Tier** for learning:
+This lab deploys into your own Google Cloud project and **may incur charges**. If we leave the load balancer running, we pay for it even when no one is sending traffic. Destroy the stack with `terraform destroy` when you're done.
 
-| Resource | Free Tier | Lab Usage |
-|----------|-----------|-----------|
-| Cloud Run | 2M requests/mo, 360k vCPU·s | Minimal (scale-to-zero) |
-| Secret Manager | 6 active versions | 1 secret, 1 version |
-| Cloud Monitoring | 500 free time series | ~10 time series |
-| Load Balancer | 5 forwarding rules | 2 rules |
-| VPC / Firewall | Free | Free |
-| **Global IP** | **$0.01/hr while unattached** | ~$7/mo if idle |
+The figures below are approximate, in USD, as of November 2026, for the resources defined in these Terraform files, left idle (no request traffic) in `us-central1`. Prices change — check the linked pricing pages before you apply.
+
+**Idle total if we leave the full stack running: about $18/month.** That is the two global forwarding rules. A static IP attached to those rules is not billed. Cloud Run at scale-to-zero is not billed when it has no requests. Traffic, if we send any, adds load-balancer data processing and Cloud Run usage.
+
+| Resource | In this lab | Approx. idle cost |
+|----------|-------------|-------------------|
+| **Forwarding rules** | Two global rules (HTTP + HTTPS) | About **$18/month** ($0.025/hour for the first five rules *together*, not per rule) |
+| **Global static IP** | Attached to those forwarding rules | **No charge** while attached. An unattached reserved IP is $0.01/hour (about $7.30/month). |
+| **LB data processing** | Only when there is traffic | $0.008/GiB in and out in `us-central1`; $0 when idle |
+| **SSL certificate** | One Google-managed cert | No charge |
+| **Cloud Run** | `min_instance_count = 0`, scale to zero | **$0** when there are no requests. Traffic is billed per request; a documented monthly allotment is 2 million requests, 180,000 vCPU-seconds, and 360,000 GiB-seconds (request-based billing, `us-central1`). |
+| **Secret Manager** | 1 secret, 1 active version | $0 at this scale (documented allotment: 6 active versions and 10,000 access operations per month, per billing account) |
+| **Monitoring / alerts** | 4 alert policies, 1 email channel, 1 uptime check every 5 minutes from 3 regions (~26,000 executions/month), 1 log-based metric | $0 at this scale. Google Cloud metrics are non-chargeable. Uptime checks have a documented allotment of 1 million executions per project per month. This is not "always free." |
+| **VPC / subnet / firewall** | Custom VPC, one subnet, two VPC firewall rules | No hourly charge. [VPC firewall rules are free of charge](https://cloud.google.com/firewall/pricing). Data transfer is billed if we send traffic. |
+| **IAM / service account** | One dedicated service account and role bindings | No charge ([IAM API use is free of charge](https://cloud.google.com/iam/pricing)) |
+
+Pricing pages (as of November 2026):
+
+- [Cloud Load Balancing](https://cloud.google.com/load-balancing/pricing) — forwarding rules and data processing
+- [VPC network pricing](https://cloud.google.com/vpc/network-pricing) — external IP addresses
+- [VPC pricing](https://cloud.google.com/vpc/pricing) — Google-managed SSL certificates (no charge)
+- [Cloud Run](https://cloud.google.com/run/pricing)
+- [Secret Manager](https://cloud.google.com/secret-manager/pricing)
+- [Google Cloud Observability](https://cloud.google.com/stackdriver/pricing) — Monitoring and uptime checks
+- [Cloud NGFW / VPC firewall](https://cloud.google.com/firewall/pricing)
+- [IAM](https://cloud.google.com/iam/pricing)
 
 ---
 
@@ -225,35 +243,35 @@ This lab is designed to stay within **GCP Free Tier** for learning:
 
 ### What costs money when idle
 
-| Resource | Idle Cost | Why |
+| Resource | Idle cost | Why |
 |----------|-----------|-----|
-| **Global Static IP** | ~$0.01/hr (~$7/mo) | Charged when reserved, even if no traffic |
-| **LB Forwarding Rules** (×2) | ~$0.025/hr each (~$36/mo total) | Per-rule hourly charge |
-| **SSL Certificate** | Free | Google-managed, no charge |
-| **Cloud Run** | **Free when idle** | Scale-to-zero = $0 with no requests |
-| **VPC / Firewall / Subnet** | **Free** | No charge for network resources |
-| **Secret Manager** | **Free** | Under 6 active versions = free tier |
-| **Monitoring / Alerts** | **Free** | Under 500 time series = free tier |
-| **IAM / Service Account** | **Free** | No charge |
+| **Forwarding rules** (×2) | About **$18/month** ($0.025/hour for the first five rules together) | Hourly charge while the rules exist, even with no traffic |
+| **Global static IP** | **No charge** while attached to the forwarding rules | An unattached reserved IP is $0.01/hour (about $7.30/month) |
+| **SSL certificate** | No charge | Google-managed |
+| **Cloud Run** | **$0** when idle | Scales to zero; no requests means no compute charge |
+| **VPC / firewall / subnet** | No hourly charge | VPC firewall rules are free of charge; data transfer is separate |
+| **Secret Manager** | $0 at this scale | 1 active version, within the 6-version monthly allotment |
+| **Monitoring / alerts** | $0 at this scale | Within documented allotments; check the pricing page |
+| **IAM / service account** | No charge | IAM API use is free of charge |
 
-> **Bottom line:** The load balancer stack is the only real cost (~$43/mo if left running). Everything else is free at this scale.
+> **Bottom line:** If we leave the load balancer running, expect about **$18/month**, even with no traffic. These figures are approximate, as of November 2026 — check the pricing pages. Destroy the stack when you're done.
 
-### Option 1: Full teardown (recommended after study sessions)
+### Option 1: Full teardown (recommended after lab sessions)
 
 ```bash
-cd ~/projects/gcp_projects/ai-inference-lab
+cd ai-inference-lab
 terraform destroy
-# Type "yes" when prompted — destroys ALL 29+ resources
+# Type "yes" when prompted — destroys about 30 resources
 ```
 
 Rebuild anytime with `terraform apply` — takes ~3 minutes.
 
 ### Option 2: Partial teardown (destroy only the expensive LB)
 
-Keep Cloud Run, VPC, IAM, secrets, and monitoring (all free) but remove the load balancer:
+Keep Cloud Run, VPC, IAM, secrets, and monitoring, but remove the load balancer (that is the ~$18/month charge):
 
 ```bash
-# Destroy only the LB resources (saves ~$43/mo)
+# Destroy only the LB resources (stops the ~$18/mo forwarding-rule charge)
 terraform destroy \
   -target=google_compute_global_forwarding_rule.https \
   -target=google_compute_global_forwarding_rule.http_redirect \
@@ -280,18 +298,19 @@ terraform apply  # Terraform recreates only the missing resources
 # Check current Terraform resource count
 terraform state list | wc -l
 
-# Check the global IP (this is the $7/mo one)
+# A global IP attached to a forwarding rule is not billed;
+# an unattached reserved IP is $0.01/hr (about $7.30/mo)
 terraform state show google_compute_global_address.default 2>/dev/null && \
-  echo "⚠️  Global IP is active — costs ~$0.01/hr" || \
-  echo "✅ No global IP — no charge"
+  echo "ℹ️  Global IP is reserved — no charge while attached to a forwarding rule" || \
+  echo "✅ No global IP reserved"
 
-# Check forwarding rules (these are the $36/mo ones)
+# Two forwarding rules still cost $0.025/hr together (~$18/mo)
 terraform state list | grep forwarding_rule && \
-  echo "⚠️  Forwarding rules active — costs ~$0.025/hr each" || \
-  echo "✅ No forwarding rules — no charge"
+  echo "⚠️  Forwarding rules are up — about $0.025/hr (~$18/mo) for the first five rules in this project" || \
+  echo "✅ No forwarding rules — no forwarding-rule charge"
 ```
 
-> 💡 **Pro tip:** Set a calendar reminder or billing alert at $5/mo so you catch forgotten resources early.
+> **Tip:** Set a Cloud Billing budget alert so you notice if something is left running.
 
 ---
 
@@ -310,9 +329,9 @@ terraform state list | grep forwarding_rule && \
 
 ---
 
-## Interview Talking Points — Study Guide
+## Design notes
 
-Extracted from `INTERVIEW:` comments across all `.tf` files:
+Extracted from `LAB NOTE:` comments across all `.tf` files:
 
 ### 🏗️ Foundation & Providers
 - Provider block sets project/region defaults — avoids repetition
@@ -362,7 +381,7 @@ Extracted from `INTERVIEW:` comments across all `.tf` files:
 - SLOs: 99.9% availability, P95 < 2s, error rate < 0.1% over 30-day window
 - Severity routing: PagerDuty for P1, Slack for P2, email for info
 
-### 💡 Production Upgrades (What I'd Add Next)
+### Production upgrades (what we'd add next)
 - Remote state backend (GCS with locking)
 - Cloud Armor WAF security policy
 - Cloud CDN on backend service (for idempotent GET requests)
@@ -390,8 +409,13 @@ ai-inference-lab/
 ├── monitoring.tf        # Phase 6: Alerts, uptime checks, metrics
 ├── example.tfvars       # Safe-to-share variable template
 ├── docs/
-│   ├── architecture.md  # Detailed resource reference
-│   └── AI_INSIGHTS.md   # Change control & lessons learned
+│   ├── architecture.md              # Detailed resource reference
+│   ├── AI_INSIGHTS.md               # Change control & lessons learned
+│   ├── terraform/
+│   │   ├── design-rationale.md      # Why we made the design choices
+│   │   └── troubleshooting.md       # Common errors and how we fixed them
+│   └── gcp/
+│       └── networking-reference.md  # VPC, firewall, and LB networking notes
 └── .gitignore           # Ignores .tfstate, .tfvars, .terraform/
 ```
 
@@ -415,15 +439,17 @@ phase/6-monitoring      ← Alerts, uptime checks, metrics
 
 ## Teardown / Cost Control
 
+The full walkthrough, cost table, and pricing-page links are in [Teardown / Cost Control](#-teardown--cost-control) above. In short: this lab may incur charges. If we leave the load balancer running, the two forwarding rules cost about **$18/month** even with no traffic (approximately, as of November 2026 — check the pricing pages). A static IP attached to those rules is not billed. Destroy the stack when you're done.
+
 **Full teardown** (removes everything):
 ```bash
 terraform destroy
-# Type "yes" when prompted — destroys all 29+ resources
+# Type "yes" when prompted — destroys about 30 resources
 ```
 
-**Partial teardown** (keep Cloud Run, remove the expensive LB):
+**Partial teardown** (keep Cloud Run, remove the load balancer):
 ```bash
-# The global IP + forwarding rules cost ~$7/mo even idle
+# The two forwarding rules cost about $18/mo even idle; the attached IP is not billed
 terraform destroy -target=google_compute_global_forwarding_rule.https \
   -target=google_compute_global_forwarding_rule.http_redirect \
   -target=google_compute_target_https_proxy.default \
@@ -437,14 +463,14 @@ terraform destroy -target=google_compute_global_forwarding_rule.https \
 ```
 
 **What costs money when idle:**
-| Resource | Idle Cost | Notes |
+| Resource | Idle cost | Notes |
 |----------|-----------|-------|
-| Global static IP | ~$7/mo | Billed hourly while reserved |
-| LB forwarding rules | ~$18/mo each | 2 rules (HTTP + HTTPS) |
-| Cloud Run | **$0** | Scales to zero |
-| VPC / Firewall | **$0** | Free |
-| Secret Manager | **$0** | Free tier covers it |
-| Monitoring | **$0** | Free tier covers it |
+| Forwarding rules (×2) | About **$18/month** | $0.025/hour for the first five rules together, not per rule |
+| Global static IP | No charge while attached | Unattached reserved IPs are $0.01/hour (about $7.30/month) |
+| Cloud Run | **$0** when idle | Scales to zero |
+| VPC / firewall | No hourly charge | VPC firewall rules are free of charge |
+| Secret Manager | $0 at this scale | 1 active version, within the 6-version allotment |
+| Monitoring | $0 at this scale | Within documented allotments; check the pricing page |
 
 **To rebuild after teardown:**
 ```bash

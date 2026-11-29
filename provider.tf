@@ -1,5 +1,5 @@
 # ============================================================
-# INTERVIEW TOPIC: "Walk me through your provider configuration"
+# DESIGN TOPIC: "Provider configuration"
 #
 # Key points:
 # - Provider block configures authentication and defaults

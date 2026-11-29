@@ -1,4 +1,4 @@
-# Terraform Troubleshooting — Interview Reference
+# Terraform Troubleshooting
 
 ## State Out of Sync (409 "Entity Already Exists")
 
@@ -15,7 +15,7 @@ terraform import <resource_type>.<name> <gcp_resource_id>
 
 # Example:
 terraform import google_vpc_access_connector.main \
-  projects/ai-engineering-lab/locations/us-central1/connectors/ai-vpc-connector
+  projects/your-gcp-project-id/locations/us-central1/connectors/ai-vpc-connector
 ```
 
 **Verify:**
@@ -24,7 +24,7 @@ terraform plan -out=tfplan
 # Should show: 0 to add, 0 to change, 0 to destroy
 ```
 
-**Interview answer:** "When state gets out of sync with reality, I use `terraform import` to bring existing resources into state, or `terraform state rm` to remove phantom entries. I never manually edit the state file — that's a recipe for corruption."
+**Lab note:** "When state gets out of sync with reality, we use `terraform import` to bring existing resources into state, or `terraform state rm` to remove phantom entries. We never manually edit the state file — that's a recipe for corruption."
 
 ---
 
@@ -77,7 +77,7 @@ terraform providers
 terraform init -upgrade
 ```
 
-**Interview answer:** "Provider version pinning is a tradeoff — stability vs features. I pin with `~>` to allow patches but not majors. When I hit unsupported arguments, I check the changelog to see if it's worth upgrading or if I should defer."
+**Lab note:** "Provider version pinning is a tradeoff — stability vs features. We pin with `~>` to allow patches but not majors. When we hit unsupported arguments, we check the changelog to see if it's worth upgrading or if we should defer."
 
 ---
 
@@ -121,7 +121,7 @@ resource "time_sleep" "wait_for_iam" {
 }
 ```
 
-**Interview answer:** "GCP IAM is eventually consistent. When you create a role binding and immediately consume it, you can hit a race condition. I handle this with explicit `depends_on` ordering in Terraform, or retry logic in CI/CD pipelines. A second apply always resolves it because IAM has propagated by then."
+**Lab note:** "GCP IAM is eventually consistent. When you create a role binding and immediately consume it, you can hit a race condition. We handle this with explicit `depends_on` ordering in Terraform, or retry logic in CI/CD pipelines. A second apply always resolves it because IAM has propagated by then."
 
 ---
 
@@ -154,7 +154,7 @@ terraform apply tfplan
 
 **Key lesson:** When Terraform errors are vague ("try again later"), **use `gcloud describe` to check actual resource state**. Terraform only knows what's in its state file — `gcloud` shows you reality.
 
-**Interview answer:** "When Terraform gives vague errors, I go directly to the cloud provider CLI to inspect resource state. Terraform's error messages don't always tell the full story. In this case, a VPC connector was stuck in ERROR state from an interrupted apply — `gcloud describe` showed the real problem, and a targeted destroy + recreate fixed it."
+**Lab note:** "When Terraform gives vague errors, we go directly to the cloud provider CLI to inspect resource state. Terraform's error messages don't always tell the full story. In this case, a VPC connector was stuck in ERROR state from an interrupted apply — `gcloud describe` showed the real problem, and a targeted destroy + recreate fixed it."
 
 ---
 

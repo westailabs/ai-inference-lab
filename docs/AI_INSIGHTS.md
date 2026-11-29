@@ -57,7 +57,7 @@ A production-grade AI inference platform on Google Cloud, managed entirely by Te
 ### 7. Embedded Runbooks in Alert Documentation
 **Decision:** Put step-by-step runbooks directly in alert policy documentation.  
 **Rationale:** On-call engineers see actionable steps immediately — no hunting for a wiki page. Reduces MTTR.  
-**Lesson:** This is a best practice that interviewers love to hear about.
+**Lesson:** This is a best practice — the person who gets the alert can act without hunting for a separate runbook.
 
 ---
 
@@ -84,16 +84,16 @@ A production-grade AI inference platform on Google Cloud, managed entirely by Te
 ### Process
 9. **Incremental phases work** — Building 6 phases incrementally (each adding one concern) made the project learnable and debuggable. Each `terraform apply` added a clear set of resources.
 
-10. **Interview comments in code** — Embedding `INTERVIEW:` comments directly in `.tf` files creates a built-in study guide. The talking points stay connected to the actual implementation.
+10. **Design notes in code** — Embedding `LAB NOTE:` comments directly in `.tf` files keeps the rationale next to the implementation, so you can learn why a choice was made while you read the code.
 
 ---
 
-## What I'd Do Differently
+## What We'd Do Differently
 
 1. **Enable VPC connector from the start** — Should have ensured quota/billing before scaffolding it.
 2. **Use `terraform workspace`** — Even for a lab, workspaces demonstrate environment isolation knowledge.
 3. **Add `terraform-docs`** — Auto-generate input/output documentation from the `.tf` files.
-4. **Test with `terratest`** — Infrastructure testing is increasingly expected in interviews.
+4. **Test with `terratest`** — Infrastructure tests catch regressions before apply.
 
 ---
 
@@ -103,5 +103,5 @@ A production-grade AI inference platform on Google Cloud, managed entirely by Te
 |------|-----------|--------|
 | State file contains secrets | `.gitignore` excludes `*.tfstate*` | ✅ Mitigated |
 | Accidental `terraform destroy` in prod | Would add `deletion_protection` | ⚠️ Noted |
-| Global IP incurs cost when idle | Tear down after study sessions | ⚠️ Active |
+| Global IP incurs cost when idle | Tear down after lab sessions | ⚠️ Active |
 | SSL cert won't provision without DNS | Documented — expected for lab | ✅ Accepted |
