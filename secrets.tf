@@ -1,7 +1,7 @@
 # ============================================================
 # Phase 4: Secret Manager
 #
-# INTERVIEW TOPIC: "How do you manage secrets in Terraform?"
+# DESIGN TOPIC: "Managing secrets in Terraform"
 #
 # Key points:
 # - Never hardcode secrets in .tf files or tfvars
@@ -20,7 +20,7 @@ resource "google_secret_manager_secret" "api_key" {
     auto {}
   }
 
-  # INTERVIEW: "I create the secret resource in Terraform but set
+  # LAB NOTE: "We create the secret resource in Terraform but set
   # the actual value through gcloud CLI or CI/CD pipeline. Secret
   # values should never appear in Terraform state or plan output."
 
@@ -34,7 +34,7 @@ resource "google_secret_manager_secret_version" "api_key_v1" {
   secret_data = var.api_key_value
 
   lifecycle {
-    # INTERVIEW: "ignore_changes on secret_data means Terraform
+    # LAB NOTE: "ignore_changes on secret_data means Terraform
     # won't try to overwrite manually rotated secrets"
     ignore_changes = [secret_data]
   }
