@@ -1,7 +1,7 @@
 # ============================================================
 # Phase 6: Monitoring, Alerting & Observability
 #
-# INTERVIEW TOPIC: "How do you monitor infrastructure in GCP?"
+# DESIGN TOPIC: "Monitoring infrastructure in GCP"
 #
 # Key points:
 # - Cloud Monitoring = built-in, no agent install for managed services
@@ -10,14 +10,14 @@
 # - Log-based metrics = turn log patterns into time series
 # - Dashboards = custom views for ops teams
 #
-# INTERVIEW: "Observability has three pillars: metrics, logs, traces.
+# LAB NOTE: "Observability has three pillars: metrics, logs, traces.
 # GCP gives you all three natively — Cloud Monitoring, Cloud Logging,
-# and Cloud Trace. For Terraform-managed infra, I define alerts
+# and Cloud Trace. For Terraform-managed infra, we define alerts
 # as code so they're version-controlled and reproducible."
 # ============================================================
 
 # --- Notification Channel (Email) ---
-# INTERVIEW: "Notification channels are separate resources so you
+# LAB NOTE: "Notification channels are separate resources so you
 # can reuse them across alert policies. Supports email, Slack,
 # PagerDuty, SMS, webhooks, Pub/Sub."
 resource "google_monitoring_notification_channel" "email" {
@@ -29,14 +29,14 @@ resource "google_monitoring_notification_channel" "email" {
     email_address = var.alert_email
   }
 
-  # INTERVIEW: "In production, I'd have multiple channels —
+  # LAB NOTE: "In production, we'd have multiple channels —
   # PagerDuty for P1, Slack for P2, email for informational.
   # Terraform makes it easy to wire the right channel to
   # the right severity."
 }
 
 # --- Uptime Check (external probe) ---
-# INTERVIEW: "Uptime checks are external HTTP(S) probes from
+# LAB NOTE: "Uptime checks are external HTTP(S) probes from
 # Google's global POPs. They hit your endpoint every 1-5 minutes
 # from multiple regions. This catches issues that internal
 # health checks might miss — DNS failures, cert expiry, LB
@@ -55,7 +55,7 @@ resource "google_monitoring_uptime_check_config" "cloud_run" {
     use_ssl      = true
     validate_ssl = true
 
-    # INTERVIEW: "validate_ssl catches cert expiry before users do.
+    # LAB NOTE: "validate_ssl catches cert expiry before users do.
     # Combined with Google-managed certs, you get auto-renewal
     # AND proactive alerting if something goes wrong."
   }
@@ -69,7 +69,7 @@ resource "google_monitoring_uptime_check_config" "cloud_run" {
   }
 
   # Check from multiple regions for reliability
-  # INTERVIEW: "I select checkers from different continents so
+  # LAB NOTE: "We select checkers from different continents so
   # a regional Google outage doesn't cause false positives."
   selected_regions = [
     "USA",
@@ -79,7 +79,7 @@ resource "google_monitoring_uptime_check_config" "cloud_run" {
 }
 
 # --- Alert: Uptime Check Failure ---
-# INTERVIEW: "This fires if the service fails from 2+ regions.
+# LAB NOTE: "This fires if the service fails from 2+ regions.
 # Multi-region consensus prevents alert storms from transient
 # network blips at a single POP."
 resource "google_monitoring_alert_policy" "uptime" {
@@ -140,13 +140,13 @@ resource "google_monitoring_alert_policy" "uptime" {
     mime_type = "text/markdown"
   }
 
-  # INTERVIEW: "I embed runbooks in alert documentation so the
+  # LAB NOTE: "We embed runbooks in alert documentation so the
   # on-call engineer gets actionable steps, not just 'it's broken.'
   # This reduces MTTR significantly."
 }
 
 # --- Alert: Cloud Run Latency (P95 > 5s) ---
-# INTERVIEW: "For AI inference, latency is the key SLI. I alert
+# LAB NOTE: "For AI inference, latency is the key SLI. We alert
 # on P95 because P50 hides tail latency that frustrates users.
 # The threshold depends on the model — a small classifier should
 # respond in <500ms, a large LLM might need 5-10s."
@@ -192,8 +192,8 @@ resource "google_monitoring_alert_policy" "latency" {
 }
 
 # --- Alert: Cloud Run Error Rate (5xx > 5%) ---
-# INTERVIEW: "Error rate is the other critical SLI alongside latency.
-# I use a ratio — 5xx responses / total responses — because raw
+# LAB NOTE: "Error rate is the other critical SLI alongside latency.
+# We use a ratio — 5xx responses / total responses — because raw
 # counts don't account for traffic volume. 10 errors out of 100
 # requests is critical; 10 out of 100,000 is noise."
 resource "google_monitoring_alert_policy" "error_rate" {
@@ -239,7 +239,7 @@ resource "google_monitoring_alert_policy" "error_rate" {
 }
 
 # --- Alert: Cloud Run Instance Count (approaching max) ---
-# INTERVIEW: "I alert at 80% of max instances as an early warning.
+# LAB NOTE: "We alert at 80% of max instances as an early warning.
 # If you hit max, new requests queue or fail. This gives the team
 # time to increase limits or investigate runaway traffic."
 resource "google_monitoring_alert_policy" "instance_count" {
@@ -284,9 +284,9 @@ resource "google_monitoring_alert_policy" "instance_count" {
 }
 
 # --- Log-based Metric: Cold Starts ---
-# INTERVIEW: "Cold starts are the #1 performance complaint with
-# serverless. I create a log-based metric to track them over time.
-# If cold starts spike, I know to increase min_instance_count or
+# LAB NOTE: "Cold starts are the #1 performance complaint with
+# serverless. We create a log-based metric to track them over time.
+# If cold starts spike, we increase min_instance_count or
 # optimize container startup time."
 resource "google_logging_metric" "cold_starts" {
   project = var.project_id
@@ -320,33 +320,33 @@ output "alert_email" {
 }
 
 # ============================================================
-# INTERVIEW CHEAT SHEET — Monitoring & Observability
+# LAB QUICK REFERENCE — Monitoring & Observability
 #
-# Q: "What's your approach to monitoring?"
+# Q: "What is a solid approach to monitoring?"
 # A: Three pillars — metrics, logs, traces. For Terraform-managed
-#    infra, I define alerts as code. Key SLIs: availability (uptime
-#    checks), latency (P95), error rate (5xx ratio). I embed
+#    infra, we define alerts as code. Key SLIs: availability (uptime
+#    checks), latency (P95), error rate (5xx ratio). We embed
 #    runbooks in alert documentation for faster MTTR.
 #
-# Q: "How do you handle alert fatigue?"
+# Q: "How do we handle alert fatigue?"
 # A: Severity-based routing (PagerDuty for P1, Slack for P2),
 #    auto-close policies, and tuning thresholds based on SLOs.
 #    If an alert fires and nobody acts on it, it's noise — delete
 #    it or fix the threshold.
 #
-# Q: "What SLOs would you set for this service?"
+# Q: "What SLOs would we set for this service?"
 # A: 99.9% availability (43.8 min/month downtime budget),
 #    P95 latency < 2s, error rate < 0.1%. Measured over a
 #    rolling 30-day window. SLO burn rate alerts catch slow
 #    degradation that threshold alerts miss.
 #
-# Q: "How do you monitor costs?"
+# Q: "How do we monitor costs?"
 # A: Billing alerts via Cloud Billing Budgets (separate Terraform
 #    resource), per-service cost attribution via labels, and
 #    instance count alerts as a proxy for unexpected scaling.
 #
 # Q: "What about distributed tracing?"
 # A: Cloud Trace is automatic for Cloud Run. For custom spans,
-#    I'd instrument with OpenTelemetry and export to Cloud Trace.
+#    we'd instrument with OpenTelemetry and export to Cloud Trace.
 #    Critical for debugging latency in microservice architectures.
 # ============================================================
