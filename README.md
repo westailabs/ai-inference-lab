@@ -1,8 +1,9 @@
-# 🚀 AI Inference Lab — Production GCP Platform with Terraform
+# AI Inference Lab — Hands-on Terraform on Google Cloud
 
-A 6-phase, incrementally built AI inference platform on Google Cloud — fully managed by Terraform. Designed as hands-on interview preparation for Senior Systems Engineer roles on Terraform/GCP teams.
+<!-- GALLEY: please polish this intro (draft below, 3 sentences). -->
+This is a six-phase, hands-on lab for building a working AI inference service on Google Cloud, all defined in Terraform. We add networking, compute, security, load balancing, and monitoring one concern at a time, so you can learn by building it yourself. Design notes sit next to the code and explain why we made each choice.
 
-> **29+ cloud resources** across networking, compute, security, load balancing, and observability — all defined as code with interview talking points embedded throughout.
+> **29+ cloud resources** across networking, compute, security, load balancing, and observability — all defined as code, with design notes alongside the implementation.
 
 ---
 
@@ -238,10 +239,10 @@ This lab is designed to stay within **GCP Free Tier** for learning:
 
 > **Bottom line:** The load balancer stack is the only real cost (~$43/mo if left running). Everything else is free at this scale.
 
-### Option 1: Full teardown (recommended after study sessions)
+### Option 1: Full teardown (recommended after lab sessions)
 
 ```bash
-cd ~/projects/gcp_projects/ai-inference-lab
+cd ai-inference-lab
 terraform destroy
 # Type "yes" when prompted — destroys ALL 29+ resources
 ```
@@ -310,9 +311,9 @@ terraform state list | grep forwarding_rule && \
 
 ---
 
-## Interview Talking Points — Study Guide
+## Design notes
 
-Extracted from `INTERVIEW:` comments across all `.tf` files:
+Extracted from `LAB NOTE:` comments across all `.tf` files:
 
 ### 🏗️ Foundation & Providers
 - Provider block sets project/region defaults — avoids repetition
@@ -362,7 +363,7 @@ Extracted from `INTERVIEW:` comments across all `.tf` files:
 - SLOs: 99.9% availability, P95 < 2s, error rate < 0.1% over 30-day window
 - Severity routing: PagerDuty for P1, Slack for P2, email for info
 
-### 💡 Production Upgrades (What I'd Add Next)
+### Production upgrades (what we'd add next)
 - Remote state backend (GCS with locking)
 - Cloud Armor WAF security policy
 - Cloud CDN on backend service (for idempotent GET requests)
@@ -390,8 +391,13 @@ ai-inference-lab/
 ├── monitoring.tf        # Phase 6: Alerts, uptime checks, metrics
 ├── example.tfvars       # Safe-to-share variable template
 ├── docs/
-│   ├── architecture.md  # Detailed resource reference
-│   └── AI_INSIGHTS.md   # Change control & lessons learned
+│   ├── architecture.md              # Detailed resource reference
+│   ├── AI_INSIGHTS.md               # Change control & lessons learned
+│   ├── terraform/
+│   │   ├── design-rationale.md      # Why we made the design choices
+│   │   └── troubleshooting.md       # Common errors and how we fixed them
+│   └── gcp/
+│       └── networking-reference.md  # VPC, firewall, and LB networking notes
 └── .gitignore           # Ignores .tfstate, .tfvars, .terraform/
 ```
 

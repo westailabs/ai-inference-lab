@@ -11,7 +11,7 @@ GCP load balancers send health probes from **fixed IP ranges**. You must whiteli
 
 **Documentation:** https://cloud.google.com/load-balancing/docs/health-check-concepts#ip-ranges
 
-**Interview answer:** "GCP load balancers use dedicated IP ranges for health probes. You have to explicitly allow those source ranges through your firewall, otherwise the LB thinks your backends are down. It's a common gotcha with deny-all firewall policies."
+**Lab note:** "GCP load balancers use dedicated IP ranges for health probes. You have to explicitly allow those source ranges through your firewall, otherwise the LB thinks your backends are down. It's a common gotcha with deny-all firewall policies."
 
 ---
 

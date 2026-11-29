@@ -1,7 +1,7 @@
 # ============================================================
 # Phase 3: Cloud Run — Deploy the AI Inference Container
 #
-# INTERVIEW TOPIC: "Walk me through deploying a container on GCP"
+# DESIGN TOPIC: "Deploying a container on GCP"
 #
 # Key points:
 # - Cloud Run = fully managed, scales to zero, pay per request
@@ -16,7 +16,7 @@ resource "google_cloud_run_v2_service" "inference" {
   location = var.region
   project  = var.project_id
 
-  # INTERVIEW: "In production, I'd use deletion_protection to prevent
+  # LAB NOTE: "In production, we'd use deletion_protection to prevent
   # accidental terraform destroy. Available in newer provider versions."
 
   template {
@@ -24,14 +24,14 @@ resource "google_cloud_run_v2_service" "inference" {
     service_account = google_service_account.cloud_run.email
 
     # VPC connector for private network access (disabled — connector health issue)
-    # INTERVIEW: "In production, I'd attach a VPC connector so Cloud Run
+    # LAB NOTE: "In production, we'd attach a VPC connector so Cloud Run
     # can reach private resources. For public-facing APIs, it's optional."
     # vpc_access {
     #   connector = google_vpc_access_connector.main.id
     #   egress    = "PRIVATE_RANGES_ONLY"
     # }
 
-    # INTERVIEW: "For AI inference, I tune concurrency and resources
+    # LAB NOTE: "For AI inference, we tune concurrency and resources
     # based on model size. A small classifier might handle 80 concurrent
     # requests, while a large LLM might only handle 1-4."
     scaling {
@@ -48,7 +48,7 @@ resource "google_cloud_run_v2_service" "inference" {
           cpu    = "1"      # 1 vCPU
           memory = "512Mi"  # 512MB — increase for larger models
         }
-        cpu_idle = true # INTERVIEW: "cpu_idle=true releases CPU when not processing,
+        cpu_idle = true # LAB NOTE: "cpu_idle=true releases CPU when not processing,
                         # reduces cost. Disable for latency-sensitive AI inference."
       }
 
@@ -82,7 +82,7 @@ resource "google_cloud_run_v2_service" "inference" {
   }
 
   # Allow unauthenticated access (public API)
-  # INTERVIEW: "For internal APIs, I'd remove this and require
+  # LAB NOTE: "For internal APIs, we'd remove this and require
   # IAM authentication. For public APIs, auth happens at the
   # application layer (API keys, JWT, etc.)"
 

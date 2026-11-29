@@ -1,7 +1,7 @@
 # ============================================================
 # Phase 3 & 4: IAM — Service Accounts & Least Privilege
 #
-# INTERVIEW TOPIC: "How do you handle IAM in Terraform?"
+# DESIGN TOPIC: "Handling IAM in Terraform"
 #
 # Key points:
 # - Dedicated service account per service (not default compute SA)
@@ -18,7 +18,7 @@ resource "google_service_account" "cloud_run" {
   project      = var.project_id
 }
 
-# INTERVIEW: "I never use the default compute service account.
+# LAB NOTE: "We never use the default compute service account.
 # It has Editor role which violates least privilege. Each service
 # gets its own SA with only the permissions it needs."
 
