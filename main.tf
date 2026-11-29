@@ -1,7 +1,7 @@
 # ============================================================
 # Phase 1: Enable required GCP APIs
 # 
-# INTERVIEW TOPIC: "How do you handle GCP API enablement?"
+# DESIGN TOPIC: "Handling GCP API enablement"
 # 
 # Key points:
 # - APIs must be enabled before resources can be created
@@ -23,7 +23,7 @@ resource "google_project_service" "apis" {
   project = var.project_id
   service = each.value
 
-  # INTERVIEW: "disable_on_destroy = false prevents accidentally
+  # LAB NOTE: "disable_on_destroy = false prevents accidentally
   # disabling APIs that other resources depend on"
   disable_on_destroy = false
 }
