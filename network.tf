@@ -1,7 +1,7 @@
 # ============================================================
 # Phase 2: Networking — VPC, Subnets, Firewall
 #
-# INTERVIEW TOPIC: "Walk me through your network design"
+# DESIGN TOPIC: "Network design"
 #
 # Key points:
 # - Custom VPC over default — explicit control, no surprises
@@ -14,7 +14,7 @@
 # Custom VPC — never use the default VPC in production
 resource "google_compute_network" "main" {
   name                    = "ai-inference-vpc"
-  auto_create_subnetworks = false # INTERVIEW: "I always use custom subnets for control"
+  auto_create_subnetworks = false # LAB NOTE: "We always use custom subnets for control"
   project                 = var.project_id
 
   depends_on = [google_project_service.apis["compute.googleapis.com"]]
@@ -27,7 +27,7 @@ resource "google_compute_subnetwork" "main" {
   region        = var.region
   network       = google_compute_network.main.id
 
-  # INTERVIEW: "Private Google Access lets resources reach
+  # LAB NOTE: "Private Google Access lets resources reach
   # GCP APIs without needing external IPs — reduces attack surface"
   private_ip_google_access = true
 }
@@ -35,9 +35,9 @@ resource "google_compute_subnetwork" "main" {
 # ============================================================
 # Firewall Rules
 #
-# INTERVIEW TOPIC: "How do you handle firewall rules?"
-# Answer: "Default deny-all ingress. Explicit allow rules 
-# scoped by tag or service account. No 0.0.0.0/0 allow-all."
+# DESIGN TOPIC: "Handling firewall rules"
+# Approach: Default deny-all ingress. Explicit allow rules 
+# scoped by tag or service account. No 0.0.0.0/0 allow-all.
 # ============================================================
 
 # Allow health checks from GCP load balancer ranges
@@ -84,7 +84,7 @@ resource "google_compute_firewall" "allow_internal" {
 # Serverless VPC Access Connector
 # Bridges Cloud Run (serverless) into the VPC
 #
-# INTERVIEW: "Cloud Run is serverless and runs outside your VPC
+# LAB NOTE: "Cloud Run is serverless and runs outside your VPC
 # by default. The VPC connector gives it a path into your 
 # private network for accessing internal resources."
 # ============================================================
