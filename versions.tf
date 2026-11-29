@@ -1,7 +1,7 @@
 # ============================================================
-# INTERVIEW TOPIC: "How do you manage Terraform versions and providers?"
+# DESIGN TOPIC: "Managing Terraform versions and providers"
 # 
-# Key points to mention:
+# Key points:
 # - Pin provider versions to avoid breaking changes
 # - required_version prevents running with incompatible Terraform
 # - Backend config separates state from code
@@ -18,11 +18,11 @@ terraform {
   }
 
   # Phase 1: Local backend first, migrate to GCS later
-  # INTERVIEW: "I start with local state for prototyping, 
+  # LAB NOTE: "We start with local state for prototyping, 
   # then migrate to remote state (GCS/S3) for team collaboration"
   # 
   # backend "gcs" {
-  #   bucket = "ai-engineering-lab-tfstate"
+  #   bucket = "your-gcp-project-id-tfstate"
   #   prefix = "ai-inference-lab"
   # }
 }
