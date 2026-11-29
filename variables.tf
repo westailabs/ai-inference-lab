@@ -1,5 +1,5 @@
 # ============================================================
-# INTERVIEW TOPIC: "How do you parameterize Terraform configs?"
+# DESIGN TOPIC: "Parameterizing Terraform configs"
 #
 # Key points:
 # - Variables make configs reusable across environments
@@ -11,7 +11,7 @@
 variable "project_id" {
   description = "GCP project ID"
   type        = string
-  default     = "ai-engineering-lab"
+  default     = "your-gcp-project-id"
 }
 
 variable "region" {
@@ -35,7 +35,7 @@ variable "service_name" {
 variable "api_key_value" {
   description = "API key for the inference service (set via tfvars or env, never hardcode)"
   type        = string
-  sensitive   = true # INTERVIEW: prevents this from showing in plan/apply output
+  sensitive   = true # LAB NOTE: prevents this from showing in plan/apply output
   default     = "placeholder-rotate-me"
 }
 
@@ -43,7 +43,7 @@ variable "alert_email" {
   description = "Email address for monitoring alert notifications"
   type        = string
   default     = "jason@westailabs.com"
-  # INTERVIEW: "In production, this would be a team alias or
+  # LAB NOTE: "In production, this would be a team alias or
   # PagerDuty integration, not a personal email."
 }
 
@@ -51,8 +51,8 @@ variable "domain_name" {
   description = "Domain name for the SSL certificate and load balancer"
   type        = string
   default     = "api.westailabs.com"
-  # INTERVIEW: "The cert won't provision until DNS points here.
-  # In production, I'd use a subdomain so the main site stays separate."
+  # LAB NOTE: "The cert won't provision until DNS points here.
+  # In production, we'd use a subdomain so the main site stays separate."
 }
 
 variable "container_image" {
